@@ -55,11 +55,17 @@ if("$ENV{ROS_VERSION}" STREQUAL "1")
                tf2_ros)
   catkin_package()
 
+  find_package(PCL REQUIRED)
+
   # ROS 1 node
   add_executable(odometry_node ros1/OdometryServer.cpp)
   target_compile_features(odometry_node PUBLIC cxx_std_20)
   target_include_directories(odometry_node PUBLIC include ${catkin_INCLUDE_DIRS})
-  target_link_libraries(odometry_node kiss_icp::pipeline ${catkin_LIBRARIES})
+  target_link_libraries(odometry_node kiss_icp::pipeline ${catkin_LIBRARIES} ${PCL_LIBRARIES})
+
+  target_link_libraries(odometry_node /workspace/calib_ws/src/rlc_calib/tools/data_recorder/build/libdata_recorder.so)
+  target_include_directories(odometry_node PRIVATE /workspace/calib_ws/src/rlc_calib/tools/data_recorder)
+
   install(TARGETS odometry_node RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})
   install(DIRECTORY launch DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
 elseif("$ENV{ROS_VERSION}" STREQUAL "2")

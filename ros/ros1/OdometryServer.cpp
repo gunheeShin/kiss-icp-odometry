@@ -88,6 +88,30 @@ OdometryServer::OdometryServer(const ros::NodeHandle &nh, const ros::NodeHandle 
     tf2_buffer_.setUsingDedicatedThread(true);
     path_msg_.header.frame_id = odom_frame_;
 
+    // Data Recorder
+    pnh_.param("record_data", record_data_, false);
+    pnh_.param("result_dir", result_dir, std::string("/workspace/data/PublicDataset"));
+    pnh_.param("dataset", dataset, std::string("hercules"));
+    pnh_.param("data_id", data_id, std::string("parking_lot_1"));
+    pnh_.param("test_topic", test_topic, std::string("gen_poses"));
+    pnh_.param("algorithm", algorithm, std::string("kiss_icp"));
+
+    std::cout << "record_data: " << record_data_ << std::endl;
+    std::cout << "result_dir: " << result_dir << std::endl;
+    std::cout << "dataset: " << dataset << std::endl;
+    std::cout << "data_id: " << data_id << std::endl;
+    std::cout << "test_topic: " << test_topic << std::endl;
+    std::cout << "algorithm: " << algorithm << std::endl;
+
+    std::string save_dir =
+        result_dir + "/" + dataset + "/" + data_id + "/" + test_topic + "/" + algorithm;
+
+    recorder_ptr_.reset(new DataRecorder<RecordPointType>());
+    recorder_ptr_->init(save_dir, 0, true);
+
+    recorder_server_ =
+        pnh_.advertiseService("save_data", &OdometryServer::data_recorder_callback, this);
+
     // publish odometry msg
     ROS_INFO("KISS-ICP ROS 1 Odometry Node Initialized");
 }
@@ -134,6 +158,11 @@ void OdometryServer::RegisterFrame(const sensor_msgs::PointCloud2::ConstPtr &msg
 
     // Spit the current estimated pose to ROS msgs
     PublishOdometry(pose, msg->header.stamp, cloud_frame_id);
+    if (record_data_) {
+        Eigen::Matrix<double, 6, 6> pose_cov = Eigen::Matrix<double, 6, 6>::Zero();
+        Eigen::Matrix4d pose_eigen = kiss_pose.matrix();
+        recorder_ptr_->recordPose(msg->header.stamp.toSec(), std::tie(pose_eigen, pose_cov));
+    }
 
     // Publishing this clouds is a bit costly, so do it only if we are debugging
     if (publish_debug_clouds_) {
@@ -207,6 +236,21 @@ void OdometryServer::PublishClouds(const std::vector<Eigen::Vector3d> frame,
     } else {
         map_publisher_.publish(*EigenToPointCloud2(kiss_map, odom_header));
     }
+}
+
+bool OdometryServer::data_recorder_callback(std_srvs::Trigger::Request &req,
+                                            std_srvs::Trigger::Response &res) {
+    if (recorder_ptr_ != nullptr) {
+        recorder_ptr_->savePose();
+        recorder_ptr_->saveStatus("Finished");
+
+        res.success = true;
+        res.message = "Data saved successfully.";
+    } else {
+        res.success = false;
+        res.message = "Recorder pointer is null, cannot save data.";
+    }
+    return true;
 }
 
 }  // namespace kiss_icp_ros

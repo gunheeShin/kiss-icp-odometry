@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <launch>
   <!-- ROS paramaters -->
-  <arg name="bagfile" default=""/>
-  <arg name="visualize" default="true"/>
+  <arg name="bagfile" default="/workspace/data/PublicDataset/hercules/parking_lot_1/parking_lot_1.bag"/>
+  <arg name="visualize" default="false"/>
   <arg name="odom_frame" default="odom"/>
   <arg name="base_frame" default=""/>
-  <arg name="topic" default=""/>
+  <arg name="topic" default="/aeva/points"/>
   <arg name="publish_odom_tf" default="false"/>
 
   <!-- KISS-ICP paramaters -->
@@ -13,6 +13,14 @@
   <arg name="max_range" default="100.0" />
   <arg name="min_range" default="5.0" />
   <arg name="voxel_size" default="" />
+
+  <!-- Data Recorder parameters -->
+  <arg name="record_data" default="true"/>
+  <arg name="result_dir" default="/workspace/data/PublicDataset"/>
+  <arg name="dataset" default="hercules"/>
+  <arg name="data_id" default="parking_lot_1"/>
+  <arg name="test_topic" default="odom"/>
+  <arg name="algorithm" default="kiss_icp"/>
 
   <!-- Odometry node -->
   <node pkg="kiss_icp" type="odometry_node" name="odometry_node" output="screen">
@@ -30,6 +38,13 @@
     <param name="max_points_per_voxel" value="20"/>
     <param name="initial_threshold" value="2.0"/>
     <param name="min_motion_th" value="0.1" />
+    <!-- Data Recorder params -->
+    <param name="record_data" value="$(arg record_data)"/>
+    <param name="result_dir" value="$(arg result_dir)"/>
+    <param name="dataset" value="$(arg dataset)"/>
+    <param name="data_id" value="$(arg data_id)"/>
+    <param name="test_topic" value="$(arg test_topic)"/>
+    <param name="algorithm" value="$(arg algorithm)"/>
   </node>
 
   <!-- Rosbag player, if bagfile argument was specified -->

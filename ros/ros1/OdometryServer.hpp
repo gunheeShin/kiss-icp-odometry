@@ -33,6 +33,12 @@
 #include <tf2_ros/transform_broadcaster.h>
 #include <tf2_ros/transform_listener.h>
 
+// Data Recorder
+#include <std_srvs/Trigger.h>
+
+#include "data_recorder.h"
+
+// STL
 #include <string>
 
 namespace kiss_icp_ros {
@@ -60,6 +66,8 @@ private:
     /// Utility function to compute transformation using tf tree
     Sophus::SE3d LookupTransform(const std::string &target_frame,
                                  const std::string &source_frame) const;
+
+    bool data_recorder_callback(std_srvs::Trigger::Request &req, std_srvs::Trigger::Response &res);
 
     /// Ros node stuff
     ros::NodeHandle nh_;
@@ -91,6 +99,13 @@ private:
     /// Global/map coordinate frame.
     std::string odom_frame_{"odom"};
     std::string base_frame_{};
+
+    /// Data Recorder
+    bool record_data_;
+    std::shared_ptr<DataRecorder<RecordPointType>> recorder_ptr_;
+    ros::ServiceServer recorder_server_;
+
+    std::string result_dir, dataset, data_id, test_topic, algorithm;
 };
 
 }  // namespace kiss_icp_ros
